@@ -65,53 +65,6 @@ This creates a self-contained executable when run with Bun:
 bun ai-agents.ts "Create a user authentication system"
 ```
 
-### 4. SDK Usage Pattern
-
-The bundled SDK provides a clean interface for creating opencode clients:
-
-```typescript
-const client = createOpencodeClient({
-  baseUrl: "http://localhost:4096",
-});
-
-// Use client for session management and chat
-const session = await client.session.create({ 
-  body: { title: "Planning Session" } 
-});
-
-const message = await client.session.chat({
-  path: { id: sessionId },
-  body: {
-    providerID: "anthropic", 
-    modelID: "claude-3-5-sonnet-20241022",
-    parts: [{ type: "text", text: prompt }],
-  }
-});
-```
-
-## Key Benefits of This Bundling Approach
-
-1. **Self-Contained Distribution**: No need to install separate SDK packages
-2. **Fast Startup**: Pre-compiled SDK reduces initialization time
-3. **Version Lock**: Bundled SDK ensures consistent behavior across environments
-4. **Simplified Deployment**: Single binary with all dependencies included
-5. **Cross-Platform**: Bun handles platform-specific bundling automatically
-
-## Development Workflow
-
-### Running the Debate System
-
-```bash
-cd opencode-debate
-bun install
-bun ai-agents.ts "Implement user authentication with JWT tokens"
-```
-
-### Adding New Agents
-
-1. Define agent prompts in the `PlanningAgent` or `DebateAgent` classes
-2. The bundled SDK handles all communication with the opencode backend
-3. No need to rebuild or reinstall - changes are reflected immediately
 
 ### Building for Production
 
@@ -121,14 +74,6 @@ The project is already optimized for production use. Bun's bundler:
 - Minifies output for smaller size
 - Handles all TypeScript compilation
 - Bundles everything into a single executable
-
-## Comparison with Traditional Approaches
-
-| Approach | Pros | Cons |
-|----------|------|------|
-| **Bundled SDK (This Project)** | Fast startup, self-contained, version-locked | Larger binary size |
-| **npm install @opencode-ai/sdk** | Smaller download, automatic updates | Dependency management, version conflicts |
-| **Docker Container** | Isolated environment | Overhead, complexity |
 
 ## Files Structure
 
@@ -144,30 +89,3 @@ agents/
 │   └── package.json        # Dependencies
 └── README.md               # This file
 ```
-
-## Getting Started
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd agents
-   ```
-
-2. **Install dependencies**
-   ```bash
-   cd opencode-debate
-   bun install
-   ```
-
-3. **Run the debate system**
-   ```bash
-   bun ai-agents.ts "Your implementation task here"
-   ```
-
-4. **Start opencode backend** (if running locally)
-   ```bash
-   # In another terminal
-   opencode serve --port 4096
-   ```
-
-The bundled SDK approach provides an optimal balance of performance, simplicity, and maintainability for AI agent applications that need to integrate with the opencode platform.
