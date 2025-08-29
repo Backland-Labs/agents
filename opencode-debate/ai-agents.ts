@@ -382,25 +382,32 @@ tasks = [
   async execute(sessionId: string, replacements: DynamicTextReplacements, transcript: TranscriptEntry[] = []): Promise<string> {
     const prompt = this.generatePrompt(replacements, transcript);
     
-    console.log("DEBUG: Planning agent executing with sessionId:", sessionId);
+    console.log("[PLANNING AGENT] Starting execution");
+    console.log(`[PLANNING AGENT] Feature: ${replacements.user_input || 'Not specified'}`);
+    console.log(`[PLANNING AGENT] Transcript entries: ${transcript.length}`);
     
     const message = await client.session.chat({
       path: { id: sessionId },
       body: {
         providerID: "anthropic", 
-        modelID: "claude-3-5-sonnet-20241022",
+        modelID: "claude-opus-4-1-20250805",
         parts: [{ type: "text", text: prompt }],
       }
     });
+    
     // Extract text from the response using the correct API structure
     if (message.data?.parts) {
       const textParts = message.data.parts
         .filter((part: any) => part.type === "text")
         .map((part: any) => part.text)
         .join("");
+      
+      console.log(`[PLANNING AGENT] Response received (${textParts.length} characters)`);
+      
       return textParts;
     }
     
+    console.log("[PLANNING AGENT] No response received");
     return "";
   }
 }
@@ -469,11 +476,15 @@ Analyze the planning output thoroughly and provide a thoughtful critique. Presen
   async execute(sessionId: string, replacements: DynamicTextReplacements, transcript: TranscriptEntry[] = []): Promise<string> {
     const prompt = this.generatePrompt(replacements, transcript);
     
+    console.log("[DEBATE AGENT] Starting execution");
+    console.log(`[DEBATE AGENT] Feature: ${replacements.user_input || 'Not specified'}`);
+    console.log(`[DEBATE AGENT] Transcript entries: ${transcript.length}`);
+    
     const message = await client.session.chat({
       path: { id: sessionId },
       body: {
-        providerID: "anthropic",
-        modelID: "claude-3-5-sonnet-20241022",
+        providerID: "openai",
+        modelID: "gpt-5",
         parts: [{ type: "text", text: prompt }],
       }
     });
@@ -484,9 +495,13 @@ Analyze the planning output thoroughly and provide a thoughtful critique. Presen
         .filter((part: any) => part.type === "text")
         .map((part: any) => part.text)
         .join("");
+      
+      console.log(`[DEBATE AGENT] Response received (${textParts.length} characters)`);
+      
       return textParts;
     }
     
+    console.log("[DEBATE AGENT] No response received");
     return "";
   }
 }
@@ -504,12 +519,17 @@ class AgentOrchestrator {
   }
 
   async createSession(title: string = "Planning & Debate Session"): Promise<string> {
+    console.log(`[ORCHESTRATOR] Creating new session - "${title}"`);
+    
     const session = await client.session.create({ 
       body: { title } 
     });
     
     // Extract session ID from the response structure
     this.sessionId = session.data?.id;
+    
+    console.log(`[ORCHESTRATOR] Session created with ID: ${this.sessionId}`);
+    
     return this.sessionId!;
   }
 
@@ -591,10 +611,15 @@ class AgentOrchestrator {
     sessionTitle?: string
   ): Promise<{ transcript: TranscriptEntry[], concluded: boolean, finalPlan?: string }> {
     const maxRounds = 7;
+    
+    console.log("[ORCHESTRATOR] Starting debate loop");
+    console.log(`[ORCHESTRATOR] Maximum rounds: ${maxRounds}`);
+    
     // Create session
     await this.createSession(sessionTitle);
 
     // Initial planning phase
+    console.log("[ORCHESTRATOR] Round 0: Initial planning phase");
     const initialPlan = await this.planningAgent.execute(this.sessionId!, planningReplacements, this.transcript);
     
     this.transcript.push({
@@ -608,6 +633,7 @@ class AgentOrchestrator {
     
     while (!concluded && rounds < maxRounds) {
       rounds++;
+      console.log(`[ORCHESTRATOR] Round ${rounds}: ${currentSpeaker} agent responding`);
       
       let response: string;
       
@@ -645,7 +671,7 @@ class AgentOrchestrator {
       concluded = this.checkForConclusion(response);
       
       if (concluded) {
-        // Extract final plan from the concluding response
+        console.log(`[ORCHESTRATOR] Conclusion reached at round ${rounds}`);
         const finalPlan = response;
         return { 
           transcript: this.getTranscript(), 
@@ -653,10 +679,13 @@ class AgentOrchestrator {
           finalPlan 
         };
       }
+      
+      console.log(`[ORCHESTRATOR] Round ${rounds} complete, continuing...`);
     }
     
     // If we exit due to max rounds, try to force a conclusion
     if (rounds >= maxRounds) {
+      console.log("[ORCHESTRATOR] Maximum rounds reached, forcing conclusion");
       const forceConclusion = await this.forceConclusionRound(planningReplacements);
       return { 
         transcript: this.getTranscript(), 
@@ -665,6 +694,7 @@ class AgentOrchestrator {
       };
     }
     
+    console.log("[ORCHESTRATOR] Debate loop ended without conclusion");
     return { 
       transcript: this.getTranscript(), 
       concluded: false 
@@ -672,6 +702,8 @@ class AgentOrchestrator {
   }
 
   private async forceConclusionRound(planningReplacements: DynamicTextReplacements): Promise<string> {
+    console.log("[ORCHESTRATOR] Forcing conclusion round");
+    
     // Force planning agent to synthesize a final conclusion
     const conclusionReplacements = {
       ...planningReplacements,
@@ -688,6 +720,8 @@ class AgentOrchestrator {
       agent: 'planning',
       response: finalResponse
     });
+    
+    console.log("[ORCHESTRATOR] Forced conclusion completed");
     
     return finalResponse;
   }
@@ -736,9 +770,18 @@ async function main() {
     console.log("\n📜 FULL TRANSCRIPT:");
     console.log("=".repeat(50));
     result.transcript.forEach((entry, index) => {
-      console.log(`\n${index + 1}. ${entry.agent.toUpperCase()} AGENT:`);
+      const speaker = entry.agent.toUpperCase();
+      const responsePreview = entry.response.length > 200 
+        ? entry.response.substring(0, 200) + "..." 
+        : entry.response;
+        
+      console.log(`\n${index + 1}. [${speaker}]:`);
       console.log("-".repeat(30));
-      console.log(entry.response);
+      console.log(responsePreview);
+      
+      if (entry.response.length > 200) {
+        console.log(`\n   [Full response available in session - ${entry.response.length} characters total]`);
+      }
     });
     
   } catch (error) {
