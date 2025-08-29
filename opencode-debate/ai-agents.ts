@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { createOpencodeClient } from "@opencode-ai/sdk";
+import { createOpencodeClient } from "./sdk-dist/client.js";
 
 interface TranscriptEntry {
   agent: "planning" | "debate";
@@ -752,4 +752,5 @@ if (import.meta.main) {
   main();
 }
 
-export { AgentOrchestrator, PlanningAgent, DebateAgent, TranscriptEntry, DynamicTextReplacements };
+export { AgentOrchestrator, PlanningAgent, DebateAgent };
+export type { TranscriptEntry, DynamicTextReplacements };

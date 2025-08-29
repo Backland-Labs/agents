@@ -1,0 +1,15 @@
+[install]
+# Enable npm and node compatibility
+save-exact = false
+cache-dir = ".cache"
+auto = "force"
+
+[test]
+root = "./tests"
+preload = []
+
+[run]
+silent = false
+
+[bundle]
+minify = true
