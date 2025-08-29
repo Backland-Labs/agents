@@ -392,6 +392,19 @@ tasks = [
         providerID: "anthropic", 
         modelID: "claude-opus-4-1-20250805",
         parts: [{ type: "text", text: prompt }],
+        tools: {
+          bash: true,
+          edit: true,
+          write: true,
+          read: true,
+          grep: true,
+          glob: true,
+          list: true,
+          patch: true,
+          todowrite: true,
+          todoread: true,
+          webfetch: true
+        }
       }
     });
     
@@ -486,6 +499,19 @@ Analyze the planning output thoroughly and provide a thoughtful critique. Presen
         providerID: "openai",
         modelID: "gpt-5",
         parts: [{ type: "text", text: prompt }],
+        tools: {
+          bash: false,
+          edit: false,
+          write: false,
+          read: true,
+          grep: true,
+          glob: true,
+          list: true,
+          patch: false,
+          todowrite: false,
+          todoread: false,
+          webfetch: true
+        }
       }
     });
 
